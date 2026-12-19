@@ -30,10 +30,33 @@ type pageData struct {
 	Components  []docs.SystemEntry
 	Themes      []string
 	Theme       string
-	Tokens      []swatch
+	Specimens   []specimen
+	ColorGrid   bool
+	Preview     preview
 	TokenCSS    template.CSS
+	FontLinks   []string
 	Error       string
 	Path        string
+}
+
+type specimen struct {
+	Path   string
+	Value  string
+	Kind   string
+	Sample string
+	Style  template.CSS
+	OnDark bool
+}
+
+type preview struct {
+	Kind      string
+	Primary   template.CSS
+	Secondary template.CSS
+	Ghost     template.CSS
+	Field     template.CSS
+	Card      template.CSS
+	Badge     template.CSS
+	Marks     []template.CSS
 }
 
 type sectionView struct {
@@ -56,12 +79,6 @@ type itemView struct {
 type freeformView struct {
 	Title string
 	Body  string
-}
-
-type swatch struct {
-	Path  string
-	Value string
-	Color bool
 }
 
 func main() {
@@ -161,6 +178,7 @@ func render(w http.ResponseWriter, r *http.Request, pages map[string]*template.T
 		return
 	}
 	data.TokenCSS = template.CSS(docs.TokenCSS(tokens))
+	data.FontLinks = docs.FontLinks(tokens)
 
 	if len(parts) == 3 && parts[2] == "tokens.css" {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
@@ -195,7 +213,9 @@ func render(w http.ResponseWriter, r *http.Request, pages map[string]*template.T
 	data.Title = str(entry["name"]) + " · " + system.Name
 	data.Entry = entry
 	data.Sections = sectionsOf(entry)
-	data.Tokens = foundationSwatches(entry, tokens)
+	data.Specimens = foundationSpecimens(entry, tokens)
+	data.ColorGrid = len(data.Specimens) > 0 && data.Specimens[0].Kind == "color"
+	data.Preview = componentPreview(entry, tokens, system.ID)
 	writeView(w, pages["entry.html"], "entry.html", data)
 }
 
@@ -251,28 +271,134 @@ func sectionsOf(entry map[string]any) []sectionView {
 	return out
 }
 
-func foundationSwatches(entry map[string]any, tokens map[string]docs.Token) []swatch {
+func foundationSpecimens(entry map[string]any, tokens map[string]docs.Token) []specimen {
 	id := str(entry["id"])
-	var prefix string
+	var paths []string
 	switch {
 	case strings.Contains(id, "color"):
-		prefix = "color."
+		paths = docs.SortedPaths(tokens, "color.")
 	case strings.Contains(id, "spacing"):
-		prefix = "space."
+		paths = append(docs.SortedPaths(tokens, "space."), docs.SortedPaths(tokens, "radius.")...)
+		paths = append(paths, docs.SortedPaths(tokens, "shadow.")...)
 	case strings.Contains(id, "typography"):
-		prefix = "typography."
+		paths = append(docs.SortedPaths(tokens, "typography."), docs.SortedPaths(tokens, "font.")...)
 	default:
 		if str(entry["kind"]) == "token" {
-			value := docs.CSSValue(tokens, id)
-			return []swatch{{Path: id, Value: value, Color: strings.HasPrefix(id, "color.")}}
+			paths = []string{id}
 		}
-		return nil
 	}
-	var out []swatch
-	for _, path := range docs.SortedPaths(tokens, prefix) {
-		out = append(out, swatch{Path: path, Value: docs.CSSValue(tokens, path), Color: prefix == "color."})
+	var out []specimen
+	for _, path := range paths {
+		kind := docs.SpecimenKind(tokens, path)
+		if kind == "" {
+			continue
+		}
+		sample := "The quick brown fox jumps over the lazy dog 0123456789"
+		if strings.Contains(path, "code") || strings.Contains(path, "Mono") || strings.Contains(path, "mono") || strings.Contains(path, "caption") {
+			sample = "const ready = true // 0123456789"
+		}
+		out = append(out, specimen{
+			Path:   path,
+			Value:  docs.CSSValue(tokens, path),
+			Kind:   kind,
+			Sample: sample,
+			Style:  template.CSS(docs.SpecimenStyle(tokens, path)),
+			OnDark: strings.Contains(strings.ToLower(path), "dark"),
+		})
 	}
 	return out
+}
+
+func componentPreview(entry map[string]any, tokens map[string]docs.Token, systemID string) preview {
+	if str(entry["kind"]) != "component" {
+		return preview{}
+	}
+	id := str(entry["id"])
+	radius := docs.CSSValue(tokens, "radius.none")
+	if radius == "" {
+		radius = "0px"
+	}
+	label := docs.TypographyStyle(tokens, "typography.button")
+	if label == "" {
+		label = docs.TypographyStyle(tokens, docsBody(tokens))
+	}
+	if systemID == "cockpit" {
+		label += ";text-transform:uppercase;letter-spacing:0.06em"
+	}
+	primary := fmt.Sprintf("background:%s;color:%s;border:1px solid %s;border-radius:%s;%s",
+		docs.CSSValue(tokens, "color.primary"),
+		docs.CSSValue(tokens, "color.onPrimary"),
+		docs.CSSValue(tokens, "color.primary"),
+		radius,
+		label,
+	)
+	secondary := fmt.Sprintf("background:transparent;color:%s;border:1px solid %s;border-radius:%s;%s",
+		docs.CSSValue(tokens, "color.ink"),
+		docs.CSSValue(tokens, "color.border"),
+		radius,
+		label,
+	)
+	ghost := fmt.Sprintf("background:transparent;color:%s;border:1px solid transparent;border-radius:%s;%s",
+		docs.CSSValue(tokens, "color.mute"),
+		radius,
+		label,
+	)
+	field := fmt.Sprintf("background:%s;color:%s;border:1px solid %s;border-radius:%s;%s",
+		docs.CSSValue(tokens, "color.canvas"),
+		docs.CSSValue(tokens, "color.ink"),
+		docs.CSSValue(tokens, "color.border"),
+		radius,
+		docs.TypographyStyle(tokens, docsBody(tokens)),
+	)
+	card := fmt.Sprintf("background:%s;color:%s;border:1px solid %s;border-radius:%s;box-shadow:%s",
+		docs.CSSValue(tokens, "color.canvas"),
+		docs.CSSValue(tokens, "color.ink"),
+		docs.CSSValue(tokens, "color.border"),
+		radius,
+		docs.CSSValue(tokens, "shadow.none"),
+	)
+	badge := fmt.Sprintf("background:%s;color:%s;border:1px solid %s;border-radius:%s;%s",
+		docs.CSSValue(tokens, "color.canvas"),
+		docs.CSSValue(tokens, "color.ink"),
+		docs.CSSValue(tokens, "color.border"),
+		radius,
+		label,
+	)
+	out := preview{
+		Kind:      id,
+		Primary:   template.CSS(primary),
+		Secondary: template.CSS(secondary),
+		Ghost:     template.CSS(ghost),
+		Field:     template.CSS(field),
+		Card:      template.CSS(card),
+		Badge:     template.CSS(badge),
+	}
+	if id == "chart" {
+		for _, path := range docs.SortedPaths(tokens, "color.data.") {
+			color := docs.CSSValue(tokens, path)
+			height := "70%"
+			style := fmt.Sprintf("height:%s;background:%s;border:1px solid %s", height, color, color)
+			if systemID == "cockpit" {
+				style = fmt.Sprintf("height:%s;background:color-mix(in srgb, %s 40%%, transparent);border:1px solid %s", height, color, color)
+			}
+			out.Marks = append(out.Marks, template.CSS(style))
+		}
+	}
+	switch id {
+	case "button", "input", "card", "badge", "chart", "margin-note":
+		return out
+	default:
+		return preview{}
+	}
+}
+
+func docsBody(tokens map[string]docs.Token) string {
+	for _, path := range []string{"typography.bodyMd", "typography.body"} {
+		if _, ok := tokens[path]; ok {
+			return path
+		}
+	}
+	return ""
 }
 
 func href(source, path string) string {

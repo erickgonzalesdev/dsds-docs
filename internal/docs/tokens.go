@@ -130,6 +130,8 @@ func formatValue(tokens map[string]Token, token Token) string {
 		return cssFont(token.Value)
 	case "fontWeight", "number":
 		return fmt.Sprint(token.Value)
+	case "shadow":
+		return cssShadow(token.Value)
 	case "typography":
 		value, _ := token.Value.(map[string]any)
 		family := value["fontFamily"]
@@ -242,8 +244,180 @@ func TokenCSS(tokens map[string]Token) string {
 	fmt.Fprintf(&b, "  --accent-fg: %s;\n", pick("color.onPrimary", pick("color.canvas", "#ffffff")))
 	fmt.Fprintf(&b, "  --font-sans: %s;\n", body)
 	fmt.Fprintf(&b, "  --font-body: %s;\n", body)
+	fmt.Fprintf(&b, "  --font-mono: %s;\n", pick("font.mono", body))
+	fmt.Fprintf(&b, "  --radius: %s;\n", pick("radius.none", "0px"))
+	if style := TypographyStyle(tokens, bodyTypePath(tokens)); style != "" {
+		for _, decl := range strings.Split(style, ";") {
+			decl = strings.TrimSpace(decl)
+			if strings.HasPrefix(decl, "font-size:") {
+				fmt.Fprintf(&b, "  --body-size: %s;\n", strings.TrimSpace(strings.TrimPrefix(decl, "font-size:")))
+			}
+			if strings.HasPrefix(decl, "line-height:") {
+				fmt.Fprintf(&b, "  --body-leading: %s;\n", strings.TrimSpace(strings.TrimPrefix(decl, "line-height:")))
+			}
+		}
+	}
 	b.WriteString("}\n")
 	return b.String()
+}
+
+func bodyTypePath(tokens map[string]Token) string {
+	for _, path := range []string{"typography.bodyMd", "typography.body"} {
+		if _, ok := tokens[path]; ok {
+			return path
+		}
+	}
+	return ""
+}
+
+func FontLinks(tokens map[string]Token) []string {
+	seen := map[string]bool{}
+	for path := range tokens {
+		if !strings.HasPrefix(path, "font.") && !strings.HasPrefix(path, "typeface.") {
+			continue
+		}
+		seen[CSSValue(tokens, path)] = true
+	}
+	joined := ""
+	for family := range seen {
+		joined += family + " "
+	}
+	var links []string
+	if strings.Contains(joined, "Geist") {
+		links = append(links, "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap")
+	}
+	if strings.Contains(joined, "Source Serif 4") {
+		links = append(links, "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap")
+	}
+	return links
+}
+
+func SpecimenKind(tokens map[string]Token, path string) string {
+	token, err := Resolve(tokens, path, nil)
+	if err != nil {
+		return ""
+	}
+	switch token.Type {
+	case "color":
+		return "color"
+	case "typography", "fontFamily":
+		return "type"
+	case "shadow":
+		return "shadow"
+	case "dimension":
+		if strings.HasPrefix(path, "radius.") || strings.HasPrefix(path, "corner.") {
+			return "radius"
+		}
+		if strings.HasPrefix(path, "space") {
+			return "space"
+		}
+		return "dimension"
+	default:
+		return token.Type
+	}
+}
+
+func SpecimenStyle(tokens map[string]Token, path string) string {
+	token, err := Resolve(tokens, path, nil)
+	if err != nil {
+		return ""
+	}
+	switch token.Type {
+	case "color":
+		return "background:" + cssColor(token.Value)
+	case "fontFamily":
+		return "font-family:" + cssFont(token.Value)
+	case "typography":
+		return TypographyStyle(tokens, path)
+	case "dimension":
+		value := cssDimension(token.Value)
+		switch SpecimenKind(tokens, path) {
+		case "radius":
+			return "border-radius:" + value
+		case "space":
+			return "width:" + value
+		default:
+			return "font-size:" + value
+		}
+	case "shadow":
+		shadow := cssShadow(token.Value)
+		if shadow == "" || shadow == "none" {
+			return "box-shadow:none"
+		}
+		return "box-shadow:" + shadow
+	default:
+		return ""
+	}
+}
+
+func TypographyStyle(tokens map[string]Token, path string) string {
+	if path == "" {
+		return ""
+	}
+	token, err := Resolve(tokens, path, nil)
+	if err != nil || token.Type != "typography" {
+		return ""
+	}
+	value, _ := token.Value.(map[string]any)
+	var parts []string
+	if family := resolveFont(tokens, value["fontFamily"]); family != "" {
+		parts = append(parts, "font-family:"+family)
+	}
+	if size := cssDimension(value["fontSize"]); size != "" && value["fontSize"] != nil {
+		parts = append(parts, "font-size:"+size)
+	}
+	if weight := value["fontWeight"]; weight != nil {
+		parts = append(parts, "font-weight:"+fmt.Sprint(weight))
+	}
+	if leading := value["lineHeight"]; leading != nil {
+		parts = append(parts, "line-height:"+fmt.Sprint(leading))
+	}
+	if tracking := letterSpacing(token, value["letterSpacing"]); tracking != "" {
+		parts = append(parts, "letter-spacing:"+tracking)
+	}
+	return strings.Join(parts, ";")
+}
+
+func resolveFont(tokens map[string]Token, family any) string {
+	if alias, ok := family.(string); ok && strings.HasPrefix(alias, "{") {
+		if resolved, err := Resolve(tokens, strings.Trim(alias, "{}"), nil); err == nil {
+			family = resolved.Value
+		}
+	}
+	if family == nil {
+		return ""
+	}
+	return cssFont(family)
+}
+
+func letterSpacing(token Token, value any) string {
+	if hci, ok := token.Extensions["org.hci"].(map[string]any); ok {
+		if css := str(hci["letterSpacingCss"]); css != "" {
+			return css
+		}
+	}
+	if value == nil {
+		return ""
+	}
+	return cssDimension(value)
+}
+
+func cssShadow(value any) string {
+	shadow, ok := value.(map[string]any)
+	if !ok {
+		return fmt.Sprint(value)
+	}
+	color := cssColor(shadow["color"])
+	if color == "" {
+		color = "transparent"
+	}
+	return strings.TrimSpace(fmt.Sprintf("%s %s %s %s %s",
+		cssDimension(shadow["offsetX"]),
+		cssDimension(shadow["offsetY"]),
+		cssDimension(shadow["blur"]),
+		cssDimension(shadow["spread"]),
+		color,
+	))
 }
 
 func SortedPaths(tokens map[string]Token, prefix string) []string {

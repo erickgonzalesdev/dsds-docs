@@ -11,17 +11,63 @@
     <p class="kicker">{{.System.Name}} · {{str .Entry.kind}}</p>
     <h1>{{str .Entry.name}}</h1>
     <p>{{str .Entry.description}}</p>
-    {{if .Tokens}}
-    <h2>Tokens</h2>
+    {{if .Preview.Kind}}
+    <h2>Preview</h2>
+    <div class="preview">
+      {{if eq .Preview.Kind "button"}}
+      <div class="preview-row">
+        <button type="button" style="{{.Preview.Primary}}">Primary</button>
+        <button type="button" style="{{.Preview.Secondary}}">Secondary</button>
+        <button type="button" style="{{.Preview.Ghost}}">Ghost</button>
+      </div>
+      {{else if eq .Preview.Kind "input"}}
+      <input style="{{.Preview.Field}}" value="Sample field">
+      {{else if eq .Preview.Kind "card"}}
+      <div class="preview-card" style="{{.Preview.Card}}">
+        <strong>Card title</strong>
+        <p>Surface, border, radius, and type as this system specifies them.</p>
+      </div>
+      {{else if eq .Preview.Kind "badge"}}
+      <span class="preview-badge" style="{{.Preview.Badge}}">Badge</span>
+      {{else if eq .Preview.Kind "chart"}}
+      <div class="chart-marks">
+        {{range .Preview.Marks}}<span style="{{.}}"></span>{{end}}
+      </div>
+      {{else if eq .Preview.Kind "margin-note"}}
+      <div class="margin-note" style="{{.Preview.Card}}">
+        <p>Body copy stays on the measure. The note sits beside it.</p>
+        <aside>Margin note</aside>
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+    {{if .Specimens}}
+    <h2>Specimens</h2>
+    {{if .ColorGrid}}
     <div class="swatches">
-      {{range .Tokens}}
+      {{range .Specimens}}
       <div class="swatch">
-        {{if .Color}}<div class="chip" style="background: {{.Value}}"></div>{{end}}
+        <div class="chip-well{{if .OnDark}} on-dark{{end}}"><div class="chip" style="{{.Style}}"></div></div>
         <div>{{.Path}}</div>
         <div class="muted">{{.Value}}</div>
       </div>
       {{end}}
     </div>
+    {{else}}
+    <div class="specimens">
+      {{range .Specimens}}
+      <div class="specimen">
+        <div>{{.Path}}</div>
+        {{if eq .Kind "type"}}<p class="specimen-sample" style="{{.Style}}">{{.Sample}}</p>{{end}}
+        {{if eq .Kind "space"}}<div class="space-bar" style="{{.Style}}"></div>{{end}}
+        {{if eq .Kind "radius"}}<div class="radius-box" style="{{.Style}}"></div>{{end}}
+        {{if eq .Kind "shadow"}}<div class="shadow-box" style="{{.Style}}"></div>{{end}}
+        {{if eq .Kind "dimension"}}<p class="specimen-sample" style="{{.Style}}">{{.Sample}}</p>{{end}}
+        <div class="muted">{{.Value}}</div>
+      </div>
+      {{end}}
+    </div>
+    {{end}}
     {{end}}
     {{template "sections" .}}
     {{with maps .Entry.traits}}
