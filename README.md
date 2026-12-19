@@ -20,6 +20,17 @@ PORT=4174 DSDS_SOURCE=https://github.com/erickgonzalesdev/design-system go run .
 
 Each request reads the current files, so a refresh picks up edits.
 
+## Railway
+
+The service listens on `0.0.0.0:$PORT` when `PORT` is set. Health checks use `/up`.
+
+Set:
+
+- `DSDS_SOURCE` to a local path or `https://github.com/owner/repo`
+- `GITHUB_TOKEN` when that repository is private
+
+`https://github.com/erickgonzalesdev/design-system` is private, so the deployed service needs a token that can read it.
+
 ## What it renders
 
 - System overview and principles

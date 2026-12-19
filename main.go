@@ -88,11 +88,16 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("/up", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		render(w, r, pages)
 	})
 
-	addr := "127.0.0.1:" + env("PORT", "4174")
+	addr := listenAddr()
 	fmt.Println("DSDS docs on http://" + addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		panic(err)
@@ -333,4 +338,16 @@ func env(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func listenAddr() string {
+	port := env("PORT", "4174")
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "127.0.0.1"
+		if os.Getenv("PORT") != "" || os.Getenv("RAILWAY_ENVIRONMENT") != "" {
+			host = "0.0.0.0"
+		}
+	}
+	return host + ":" + port
 }
