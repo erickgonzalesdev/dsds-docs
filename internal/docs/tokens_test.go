@@ -1,9 +1,19 @@
 package docs
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
 
 func TestLoadDesignSystem(t *testing.T) {
-	systems, err := Discover("/agent/repos/hci-design-system")
+	root := os.Getenv("DSDS_SOURCE")
+	if root == "" {
+		root = "/agent/repos/hci-design-system"
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Skip("design-system fixture not present")
+	}
+	systems, err := Discover(root)
 	if err != nil {
 		t.Fatal(err)
 	}
