@@ -1,0 +1,16 @@
+{{template "layout" .}}
+{{define "body"}}
+<div class="docs">
+  <aside>
+    <p class="kicker">Foundations</p>
+    {{range .Foundations}}<a href="{{href $.Source (printf "/s/%s/%s" $.System.ID .ID)}}">{{.Name}}</a>{{end}}
+    <p class="kicker">Components</p>
+    {{range .Components}}<a href="{{href $.Source (printf "/s/%s/%s" $.System.ID .ID)}}">{{.Name}}</a>{{end}}
+  </aside>
+  <article class="reading">
+    <h1>{{.System.Name}}</h1>
+    <p>{{str .Entry.description}}</p>
+    {{template "sections" .}}
+  </article>
+</div>
+{{end}}

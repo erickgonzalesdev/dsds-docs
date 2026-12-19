@@ -1,0 +1,21 @@
+{{template "layout" .}}
+{{define "body"}}
+<article class="reading">
+  <p class="kicker">DSDS docs</p>
+  <h1>Design system documentation</h1>
+  <p>Point this app at a repository with DSDS documents and DTCG tokens. Pages are rendered live from those files.</p>
+  {{if .Error}}<p class="muted">{{.Error}}</p>{{end}}
+  <form class="source" method="get" action="/" hx-get="/" hx-target="main" hx-select="main" hx-push-url="true">
+    <input name="src" value="{{.Source}}" placeholder="Local path or https://github.com/owner/repo">
+    <button class="primary" type="submit">Open</button>
+  </form>
+  {{if .Systems}}
+  <p class="muted">Loaded from {{.Source}}. Refresh to pick up file changes.</p>
+  <ul>
+    {{range .Systems}}
+    <li><a href="{{href $.Source (printf "/s/%s" .ID)}}">{{.Name}}</a>{{if .SystemEntry}} — {{str .SystemEntry.description}}{{end}}</li>
+    {{end}}
+  </ul>
+  {{end}}
+</article>
+{{end}}

@@ -2,34 +2,29 @@
 
 Live documentation site for a design system repository that stores **DSDS** documents and **DTCG** tokens.
 
-Point it at a local folder or a GitHub repository. Each request reads the current files, so edits show up on refresh.
+The app is a small Go server: `html/template`, HTMX, and lessweb CSS, in the same spirit as the website builder. It does not include a CMS, database, or static site generator.
 
 ## Run
 
 ```bash
-npm install
-DSDS_SOURCE=/path/to/design-system npm start
+DSDS_SOURCE=/path/to/design-system go run .
 ```
 
 Open [http://127.0.0.1:4174](http://127.0.0.1:4174).
 
-You can also start with no default source and paste a path or `https://github.com/owner/repo` into the form.
+You can also start with no default source and paste a path or `https://github.com/owner/repo`.
 
 ```bash
-PORT=4174 DSDS_SOURCE=https://github.com/erickgonzalesdev/design-system npm start
+PORT=4174 DSDS_SOURCE=https://github.com/erickgonzalesdev/design-system go run .
 ```
 
-## What it reads
-
-- `dsds/catalog.json` when present, otherwise any `*.dsds.yaml` with a `kind: system` entry
-- Split DSDS files linked with `rel: file`
-- DTCG files under the system's token folder: `primitives.tokens.json`, `semantic.tokens.json`, and `themes/*.tokens.json`
+Each request reads the current files, so a refresh picks up edits.
 
 ## What it renders
 
 - System overview and principles
-- Foundations with swatches and type samples generated from DTCG tokens
-- Component guidelines, traits, examples, and pairing rules
+- Foundations with swatches generated from DTCG tokens
+- Component guidelines, traits, and pairing rules
 - Theme switching when the token folder has theme files
 
-The page chrome uses the selected system's own tokens.
+Page chrome uses the selected system's tokens on top of lessweb structure.

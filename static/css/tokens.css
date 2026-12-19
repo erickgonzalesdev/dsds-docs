@@ -1,0 +1,61 @@
+/* lessweb tokens.
+   Light is the default. Dark follows the system unless html[data-theme] is set.
+   No font files. The sans stack is Miniflux's UI face. The serif stack is
+   Miniflux's default reading theme. */
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-subtle: #f8f8f8;
+  --fg: #111111;
+  --fg-muted: #666666;
+  --border: #e5e5e5;
+  --accent: #111111;
+  --accent-fg: #ffffff;
+  --link: #0242f2;
+  --link-hover: #0036c4;
+  --selection: #e0e0e0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-serif: Georgia, "Times New Roman", Times, serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --measure: 66ch;
+  --page: 46rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111;
+  --bg-subtle: #1a1a1a;
+  --fg: #eeeeee;
+  --fg-muted: #999999;
+  --border: #2a2a2a;
+  --accent: #eeeeee;
+  --accent-fg: #111111;
+  --link: #9ec1ff;
+  --link-hover: #d6e4ff;
+  --selection: #333333;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111;
+    --bg-subtle: #1a1a1a;
+    --fg: #eeeeee;
+    --fg-muted: #999999;
+    --border: #2a2a2a;
+    --accent: #eeeeee;
+    --accent-fg: #111111;
+    --link: #9ec1ff;
+    --link-hover: #d6e4ff;
+    --selection: #333333;
+  }
+}

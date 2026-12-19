@@ -1,0 +1,20 @@
+{{define "sections"}}
+{{range .Sections}}
+  {{if .Title}}<h2>{{.Title}}</h2>{{end}}
+  {{range .Items}}
+  <div class="rule">
+    {{if .Level}}<div class="kicker">{{.Level}}</div>{{end}}
+    {{if .Statement}}<div>{{.Statement}}</div>{{end}}
+    {{if .Term}}<div><strong>{{.Term}}</strong></div><div>{{.Definition}}</div>{{end}}
+    {{if .Title}}<div><strong>{{.Title}}</strong></div><div>{{.Description}}</div>{{end}}
+    {{if .Checks}}<div class="muted">{{.Checks}}</div>{{end}}
+  </div>
+  {{end}}
+  {{range .Freeform}}
+  <div class="rule">
+    {{if .Title}}<div><strong>{{.Title}}</strong></div>{{end}}
+    <pre class="narrative">{{.Body}}</pre>
+  </div>
+  {{end}}
+{{end}}
+{{end}}

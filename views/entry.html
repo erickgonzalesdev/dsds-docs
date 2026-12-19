@@ -1,0 +1,50 @@
+{{template "layout" .}}
+{{define "body"}}
+<div class="docs">
+  <aside>
+    <p class="kicker">Foundations</p>
+    {{range .Foundations}}<a href="{{href $.Source (printf "/s/%s/%s" $.System.ID .ID)}}">{{.Name}}</a>{{end}}
+    <p class="kicker">Components</p>
+    {{range .Components}}<a href="{{href $.Source (printf "/s/%s/%s" $.System.ID .ID)}}">{{.Name}}</a>{{end}}
+  </aside>
+  <article class="reading">
+    <p class="kicker">{{.System.Name}} · {{str .Entry.kind}}</p>
+    <h1>{{str .Entry.name}}</h1>
+    <p>{{str .Entry.description}}</p>
+    {{if .Tokens}}
+    <h2>Tokens</h2>
+    <div class="swatches">
+      {{range .Tokens}}
+      <div class="swatch">
+        {{if .Color}}<div class="chip" style="background: {{.Value}}"></div>{{end}}
+        <div>{{.Path}}</div>
+        <div class="muted">{{.Value}}</div>
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+    {{template "sections" .}}
+    {{with maps .Entry.traits}}
+      {{range .}}
+      <h2>{{if str .name}}{{str .name}}{{else}}{{str .id}}{{end}}</h2>
+      <ul>
+        {{range maps .values}}
+        <li><strong>{{str .id}}</strong> — {{str .description}}</li>
+        {{end}}
+      </ul>
+      {{end}}
+    {{end}}
+    {{with maps .Entry.combos}}
+    <h2>Pairing rules</h2>
+    {{range .}}
+    <div class="rule">
+      <div class="kicker">{{str .level}}</div>
+      <div>{{str .subject}} → {{range $i, $item := .items}}{{if $i}}, {{end}}{{str $item}}{{end}}</div>
+      {{if str .note}}<div class="muted">{{str .note}}</div>{{end}}
+    </div>
+    {{end}}
+    {{end}}
+  </article>
+</div>
+{{end}}
+

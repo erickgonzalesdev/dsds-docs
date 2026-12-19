@@ -1,0 +1,35 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/static/css/base.css">
+{{if .TokenCSS}}<style>{{.TokenCSS}}</style>{{end}}
+<script src="/static/js/htmx.min.js" defer></script>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap bar">
+      <a class="wordmark" href="{{href .Source "/"}}">DSDS docs</a>
+      <nav class="nav" aria-label="Systems">
+        {{range .Systems}}
+        <a href="{{href $.Source (printf "/s/%s" .ID)}}"{{if eq $.System.ID .ID}} aria-current="page"{{end}}>{{.Name}}</a>
+        {{end}}
+      </nav>
+      {{if .Themes}}
+      <nav class="nav" aria-label="Theme">
+        {{range .Themes}}
+        <a href="{{themeHref $.Source $.Path .}}">{{.}}</a>
+        {{end}}
+      </nav>
+      {{end}}
+    </div>
+  </header>
+  <main id="content" class="wrap">
+    {{template "body" .}}
+  </main>
+</body>
+</html>
+{{end}}
